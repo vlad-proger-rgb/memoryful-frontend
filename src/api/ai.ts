@@ -111,7 +111,13 @@ export const aiApi = {
     }
 
     if (!response.ok || !response.body) {
-      throw new Error(`Stream failed with status ${response.status}`)
+      // The shape the axios client rejects with, so callers read `msg` on both paths.
+      const data = await response.json().catch(() => null)
+      const error: ApiResponse = {
+        code: response.status,
+        msg: data?.detail || `Stream failed with status ${response.status}`,
+      }
+      throw error
     }
 
     const reader = response.body.getReader()

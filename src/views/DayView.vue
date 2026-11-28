@@ -9,6 +9,7 @@ import trackablesApi from '@/api/trackables'
 import trackableTypesApi from '@/api/trackable-types'
 import { useUserStore } from '@/stores/user'
 import { useUiStore } from '@/stores/ui'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import useWorkspaceStore from '@/stores/workspace'
 import { useAdjacentDays, useDeferredUploads, useShake, useDayDraft } from '@/composables'
 import type {
@@ -64,6 +65,7 @@ const fetchTags = async () => {
 
 const userStore = useUserStore()
 const uiStore = useUiStore()
+const aiUsageStore = useAiUsageStore()
 const workspaceStore = useWorkspaceStore()
 const { shakeElement } = useShake()
 const route = useRoute()
@@ -101,6 +103,14 @@ const showModal = ref(false)
 const showMoreFields = ref(false)
 const isSaving = ref(false)
 const isCompletingDay = ref(false)
+const canCompleteDay = computed(
+  () => !isCompletingDay.value && dayExists.value && !aiUsageStore.isOverBudget,
+)
+const completeDayTitle = computed(() => {
+  if (!dayExists.value) return 'Save the day first'
+  if (aiUsageStore.isOverBudget) return "This month's AI budget is used up"
+  return 'Mark day as complete (generate insights)'
+})
 const imageInput = ref<HTMLInputElement | null>(null)
 const mainImageInput = ref<HTMLInputElement | null>(null)
 const mainCameraInput = ref<HTMLInputElement | null>(null)
@@ -417,10 +427,15 @@ const toggleStarred = async () => {
 }
 
 const completeDay = async () => {
-  if (!day.value?.timestamp) return
+  if (!day.value?.timestamp || isCompletingDay.value) return
 
   if (!dayExists.value) {
     uiStore.showToast('Save the day first, then mark it as complete', 'error')
+    return
+  }
+
+  if (aiUsageStore.isOverBudget) {
+    uiStore.showToast("This month's AI budget is used up", 'error')
     return
   }
 
@@ -430,7 +445,9 @@ const completeDay = async () => {
     uiStore.showToast('Day marked as complete. Generating insights...', 'success')
   } catch (error) {
     console.error('Error completing day:', error)
-    uiStore.showToast('Failed to mark day as complete', 'error')
+    const { code, msg } = error as Partial<ApiResponse>
+    uiStore.showToast(msg || 'Failed to mark day as complete', 'error')
+    if (code === 429) void aiUsageStore.fetchUsage()
   } finally {
     isCompletingDay.value = false
   }
@@ -749,7 +766,13 @@ watch(
 )
 
 onMounted(async () => {
-  await Promise.all([fetchTags(), fetchTrackableTypes(), fetchTrackables(), loadDay()])
+  await Promise.all([
+    fetchTags(),
+    fetchTrackableTypes(),
+    fetchTrackables(),
+    loadDay(),
+    aiUsageStore.fetchUsage(),
+  ])
   await restoreDraft()
   window.addEventListener('scroll', handleScroll)
   window.addEventListener('keydown', handleKeydown)
@@ -814,10 +837,10 @@ onUnmounted(() => {
           <button
             type="button"
             class="size-11 flex items-center justify-center md:inline-block md:size-auto md:p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white/80 whitespace-nowrap"
-            :class="{ 'opacity-50 cursor-not-allowed': isCompletingDay || !dayExists }"
-            :disabled="isCompletingDay || !dayExists"
+            :class="{ 'opacity-50 cursor-not-allowed': !canCompleteDay }"
+            :aria-disabled="!canCompleteDay"
             aria-label="Complete Day"
-            :title="dayExists ? 'Mark day as complete (generate insights)' : 'Save the day first'"
+            :title="completeDayTitle"
             @click="completeDay"
           >
             <span class="hidden md:inline mr-1">Complete Day</span>

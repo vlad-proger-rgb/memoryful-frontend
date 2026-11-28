@@ -68,8 +68,8 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
   /** Extract the API's message so the user sees why it failed, not a generic line. */
   function extractErrorMessage(e: unknown): string {
-    const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
-    if (typeof detail === 'string' && detail.trim()) return detail
+    const msg = (e as { msg?: unknown })?.msg
+    if (typeof msg === 'string' && msg.trim()) return msg
     return 'Failed to get a response from MemoryfulAI. Please try again.'
   }
 

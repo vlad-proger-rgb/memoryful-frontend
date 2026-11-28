@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 
 import AiPurposeModelField from '@/components/ai/AiPurposeModelField.vue'
+import AiUsageCard from '@/components/ai/AiUsageCard.vue'
 import useAiPreferencesStore from '@/stores/aiPreferences'
 import { useAiChatStore } from '@/stores/aiChat'
 import useUiStore from '@/stores/ui'
@@ -50,6 +51,8 @@ const applyModel = async (purpose: AnalysisPurpose, modelId: string | null) => {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <AiUsageCard class="lg:col-span-2" />
+
       <section class="backdrop-blur-[17.5px] bg-white/10 rounded-2xl p-4 flex flex-col gap-4">
         <div>
           <p class="font-semibold">Generation models</p>

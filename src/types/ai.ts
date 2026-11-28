@@ -10,3 +10,13 @@ export interface PurposeModel {
 }
 
 export type AiModelPreferences = Record<AnalysisPurpose, PurposeModel>
+
+export type Plan = 'free' | 'paid'
+
+export interface AiUsage {
+  plan: Plan
+  spentUsd: number
+  budgetUsd: number
+  periodStart: string
+  resetsAt: string
+}
