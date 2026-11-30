@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useAiChatStore } from '@/stores/aiChat'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import AiMessageBubble from './AiMessageBubble.vue'
 
 const store = useAiChatStore()
+const aiUsageStore = useAiUsageStore()
 const scrollRef = ref<HTMLElement | null>(null)
 
 const suggestions = [
@@ -83,7 +85,15 @@ const emit = defineEmits<{ (e: 'suggestion', text: string): void }>()
           />
         </TransitionGroup>
         <p
-          v-if="store.sendError"
+          v-if="aiUsageStore.isOverBudget"
+          role="alert"
+          class="flex items-start gap-2 text-sm text-rose-200 bg-rose-500/10 border border-rose-400/20 rounded-xl px-3 py-2"
+        >
+          <font-awesome-icon icon="lock" class="mt-0.5 shrink-0 text-xs" />
+          {{ aiUsageStore.overBudgetMessage }}
+        </p>
+        <p
+          v-else-if="store.sendError"
           class="text-sm text-rose-200 bg-rose-500/10 border border-rose-400/20 rounded-xl px-3 py-2"
         >
           {{ store.sendError }}
@@ -108,13 +118,21 @@ const emit = defineEmits<{ (e: 'suggestion', text: string): void }>()
         </div>
 
         <p
-          v-if="store.sendError"
+          v-if="aiUsageStore.isOverBudget"
+          role="alert"
+          class="flex items-start gap-2 text-left text-sm text-rose-200 bg-rose-500/10 border border-rose-400/20 rounded-xl px-3 py-2 max-w-[320px]"
+        >
+          <font-awesome-icon icon="lock" class="mt-0.5 shrink-0 text-xs" />
+          {{ aiUsageStore.overBudgetMessage }}
+        </p>
+        <p
+          v-else-if="store.sendError"
           class="text-sm text-rose-200 bg-rose-500/10 border border-rose-400/20 rounded-xl px-3 py-2 max-w-[320px]"
         >
           {{ store.sendError }}
         </p>
 
-        <div class="flex flex-col gap-2 w-full max-w-[320px]">
+        <div v-if="!aiUsageStore.isOverBudget" class="flex flex-col gap-2 w-full max-w-[320px]">
           <button
             v-for="s in suggestions"
             :key="s"

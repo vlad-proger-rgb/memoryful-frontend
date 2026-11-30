@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 
 import { aiApi, chatModelsApi } from '@/api'
 import { useApiError } from '@/composables'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { useUiStore } from '@/stores/ui'
 import type {
   ChatAttachment,
@@ -23,6 +24,7 @@ const isSidebarDocked = () => window.matchMedia('(min-width: 768px)').matches
 export const useAiChatStore = defineStore('aiChat', () => {
   const { handleApiError, withLoading } = useApiError()
   const uiStore = useUiStore()
+  const aiUsageStore = useAiUsageStore()
 
   const isOpen = ref(false)
   const isSidebarOpen = ref(isSidebarDocked())
@@ -133,7 +135,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
   async function sendMessage(content: string) {
     const trimmed = content.trim()
-    if (!trimmed || isSending.value) return false
+    if (!trimmed || isSending.value || aiUsageStore.isOverBudget) return false
     isSending.value = true
     sendError.value = ''
 
@@ -238,6 +240,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       handleApiError(e)
       sendError.value = extractErrorMessage(e)
       uiStore.showToast(sendError.value, 'error')
+      if ((e as { code?: unknown })?.code === 429) void aiUsageStore.fetchUsage()
       // roll back the placeholder and the optimistic user message so it can be retried
       currentChat.value?.messages.pop()
       currentChat.value?.messages.pop()

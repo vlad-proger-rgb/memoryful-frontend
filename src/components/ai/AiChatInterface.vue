@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useAiChatStore } from '@/stores/aiChat'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { useUiStore } from '@/stores/ui'
 import AiSidebar from './AiSidebar.vue'
 import AiChatHeader from './AiChatHeader.vue'
@@ -14,6 +15,8 @@ defineProps<{
 const store = useAiChatStore()
 const uiStore = useUiStore()
 const inputRef = ref<InstanceType<typeof AiMessageInput> | null>(null)
+
+onMounted(useAiUsageStore().fetchUsage)
 
 const onSuggestion = (text: string) => {
   inputRef.value?.fill(text)

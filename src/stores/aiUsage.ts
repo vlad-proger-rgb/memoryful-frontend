@@ -14,6 +14,20 @@ export const useAiUsageStore = defineStore('aiUsage', () => {
     () => !!usage.value && usage.value.spentUsd >= usage.value.budgetUsd,
   )
 
+  const resetsOn = computed(() =>
+    usage.value
+      ? new Date(usage.value.resetsAt).toLocaleDateString(undefined, {
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC',
+        })
+      : '',
+  )
+
+  const overBudgetMessage = computed(
+    () => `You've used this month's AI budget. It resets on ${resetsOn.value}.`,
+  )
+
   function fetchUsage() {
     isLoading.value = true
     inFlight ??= aiUsageApi
@@ -32,7 +46,7 @@ export const useAiUsageStore = defineStore('aiUsage', () => {
     return inFlight
   }
 
-  return { usage, failed, isLoading, isOverBudget, fetchUsage }
+  return { usage, failed, isLoading, isOverBudget, resetsOn, overBudgetMessage, fetchUsage }
 })
 
 export default useAiUsageStore

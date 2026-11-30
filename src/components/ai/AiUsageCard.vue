@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import { useAiUsageStore } from '@/stores/aiUsage'
 
 const aiUsageStore = useAiUsageStore()
-const { usage, failed, isLoading } = storeToRefs(aiUsageStore)
+const { usage, failed, isLoading, resetsOn } = storeToRefs(aiUsageStore)
 
 onMounted(aiUsageStore.fetchUsage)
 
@@ -15,16 +15,6 @@ const percent = computed(() => {
   if (!usage.value || usage.value.budgetUsd <= 0) return 0
   return Math.min(100, (usage.value.spentUsd / usage.value.budgetUsd) * 100)
 })
-
-const resetsOn = computed(() =>
-  usage.value
-    ? new Date(usage.value.resetsAt).toLocaleDateString(undefined, {
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-      })
-    : '',
-)
 
 const barColor = computed(() => {
   if (percent.value >= 100) return 'bg-red-400'

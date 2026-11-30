@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, computed } from 'vue'
 import { useAiChatStore } from '@/stores/aiChat'
+import { useAiUsageStore } from '@/stores/aiUsage'
 
 const store = useAiChatStore()
+const aiUsageStore = useAiUsageStore()
+const isLocked = computed(() => aiUsageStore.isOverBudget)
 const emit = defineEmits<{
   (e: 'attach'): void
 }>()
@@ -31,7 +34,7 @@ onMounted(() => {
 
 const send = async () => {
   const value = text.value
-  if (!value.trim() || store.isSending) return
+  if (!value.trim() || store.isSending || isLocked.value) return
 
   const pinned = store.attachment
   const message = pinned ? `${pinned.content}\n\n${value}` : value
@@ -90,13 +93,19 @@ defineExpose({
     </Transition>
 
     <div
-      class="flex items-end gap-2 bg-white/10 hover:bg-white/[0.13] focus-within:bg-white/[0.13] backdrop-blur-md border border-white/10 focus-within:border-white/25 rounded-2xl px-2 py-2 transition-colors"
+      class="flex items-end gap-2 backdrop-blur-md border rounded-2xl px-2 py-2 transition-colors"
+      :class="
+        isLocked
+          ? 'bg-white/5 border-white/5'
+          : 'bg-white/10 hover:bg-white/[0.13] focus-within:bg-white/[0.13] border-white/10 focus-within:border-white/25'
+      "
     >
       <button
         type="button"
-        class="shrink-0 size-11 md:size-8 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+        class="shrink-0 size-11 md:size-8 rounded-full flex items-center justify-center text-white/50 enabled:hover:text-white enabled:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         aria-label="Add attachment or mention"
         title="Add attachment or mention"
+        :disabled="isLocked"
         @click="emit('attach')"
       >
         <font-awesome-icon icon="plus" class="text-sm" />
@@ -107,13 +116,23 @@ defineExpose({
         ref="textareaRef"
         v-model="text"
         rows="1"
-        placeholder="Message MemoryfulAI..."
-        class="flex-1 resize-none bg-transparent outline-none text-base md:text-sm text-white placeholder:text-white/40 max-h-[140px] py-1.5"
-        :disabled="store.isSending"
+        :placeholder="isLocked ? `Locked until ${aiUsageStore.resetsOn}` : 'Message MemoryfulAI...'"
+        class="flex-1 resize-none bg-transparent outline-none text-base md:text-sm text-white placeholder:text-white/40 max-h-[140px] py-1.5 disabled:cursor-not-allowed"
+        :disabled="store.isSending || isLocked"
         @input="autoGrow"
         @keydown="onKeydown"
       />
+      <span
+        v-if="isLocked"
+        class="shrink-0 size-11 md:size-8 rounded-full flex items-center justify-center bg-rose-500/15 text-rose-300"
+        role="img"
+        aria-label="Chat locked: this month's AI budget is used up"
+        title="This month's AI budget is used up"
+      >
+        <font-awesome-icon icon="lock" class="text-xs" />
+      </span>
       <button
+        v-else
         type="button"
         class="shrink-0 size-11 md:size-8 rounded-full flex items-center justify-center transition-all duration-150"
         aria-label="Send message"
