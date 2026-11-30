@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import authApi from '@/api/auth'
 import { setAuthToken } from '@/api/client'
 import { useApiError, googleSignOut } from '@/composables'
+import { resetUserStores } from '@/plugins/piniaSignOutReset'
 import type { CityDetail, User, Token } from '@/types'
 
 // Outlives sessionStorage, so a cold load knows whether a refresh cookie is worth asking for.
@@ -59,6 +60,7 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem(SESSION_HINT_KEY)
     setAuthToken(null)
     googleSignOut()
+    resetUserStores()
   }
 
   async function requestVerificationCode() {

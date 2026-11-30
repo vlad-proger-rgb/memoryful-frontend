@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import App from '@/App.vue'
 import router from '@/router'
 import { setAuthFailureHandler, setAuthToken } from '@/api/client'
+import { signOutResetPlugin } from '@/plugins/piniaSignOutReset'
 import { useFeatureFlagsStore } from '@/stores/featureFlags'
 import { useUserStore } from '@/stores/user'
 
@@ -13,7 +14,9 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 
 const app = createApp(App)
 
-app.use(createPinia())
+const pinia = createPinia()
+pinia.use(signOutResetPlugin)
+app.use(pinia)
 
 useFeatureFlagsStore().hydrate()
 
