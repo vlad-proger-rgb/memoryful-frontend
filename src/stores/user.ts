@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import authApi from '@/api/auth'
-import { setAuthToken } from '@/api/client'
+import { cancelSessionRequests, setAuthToken } from '@/api/client'
 import { useApiError, googleSignOut } from '@/composables'
 import { resetUserStores } from '@/plugins/piniaSignOutReset'
 import type { CityDetail, User, Token } from '@/types'
@@ -60,7 +60,9 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem(SESSION_HINT_KEY)
     setAuthToken(null)
     googleSignOut()
-    resetUserStores()
+    cancelSessionRequests()
+    // After the canceled requests settle, so their handlers can't write into the reset stores.
+    setTimeout(resetUserStores)
   }
 
   async function requestVerificationCode() {

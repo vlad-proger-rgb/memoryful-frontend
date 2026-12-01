@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 
 import { aiApi, chatModelsApi } from '@/api'
+import { isCanceledRequest } from '@/api/client'
 import { useApiError } from '@/composables'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useUiStore } from '@/stores/ui'
@@ -117,6 +118,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
         if (chatModelId) selectedModelId.value = chatModelId
       }
     } catch (e) {
+      if (isCanceledRequest(e)) return
       handleApiError(e)
       uiStore.showToast('Could not load that chat', 'error')
     } finally {
@@ -237,6 +239,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       }
       return !streamError
     } catch (e) {
+      if (isCanceledRequest(e)) return false
       handleApiError(e)
       sendError.value = extractErrorMessage(e)
       uiStore.showToast(sendError.value, 'error')
@@ -261,6 +264,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       if (item) item.title = title
       if (currentChat.value?.id === id) currentChat.value.title = title
     } catch (e) {
+      if (isCanceledRequest(e)) return
       handleApiError(e)
       uiStore.showToast('Failed to rename chat', 'error')
     }
@@ -272,6 +276,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       chats.value = chats.value.filter((c) => c.id !== id)
       if (currentChat.value?.id === id) currentChat.value = null
     } catch (e) {
+      if (isCanceledRequest(e)) return
       handleApiError(e)
       uiStore.showToast('Failed to delete chat', 'error')
     }

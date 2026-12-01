@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { AxiosRequestHeaders, AxiosError } from 'axios'
+import type { AxiosRequestHeaders, AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { ApiResponse } from '@/types'
 
 axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || ''
@@ -7,6 +7,18 @@ axios.defaults.withCredentials = true
 
 let refreshPromise: Promise<string> | null = null
 let onAuthFailure: (() => void) | null = null
+let sessionRequests = new AbortController()
+
+export const sessionSignal = () => sessionRequests.signal
+
+export const cancelSessionRequests = () => {
+  sessionRequests.abort()
+  sessionRequests = new AbortController()
+}
+
+export const isCanceledRequest = (error: unknown) =>
+  (error as { canceled?: unknown } | null)?.canceled === true ||
+  (error instanceof DOMException && error.name === 'AbortError')
 
 export const setAuthFailureHandler = (handler: () => void) => {
   onAuthFailure = handler
@@ -55,7 +67,8 @@ export const refreshAccessToken = async (): Promise<string> => {
   return accessToken
 }
 
-axios.interceptors.request.use((config) => {
+const attachRequestDefaults = (config: InternalAxiosRequestConfig) => {
+  config.signal ??= sessionRequests.signal
   const token = sessionStorage.getItem('accessToken')
   if (token) {
     const existingAuth = getHeader(config.headers, 'Authorization')
@@ -68,11 +81,16 @@ axios.interceptors.request.use((config) => {
     config.headers = setHeader(headers, 'Authorization', value) as unknown as AxiosRequestHeaders
   }
   return config
-})
+}
+
+// Synchronous, so a request takes its signal when it is made, not after a sign-out in the same tick.
+axios.interceptors.request.use(attachRequestDefaults, null, { synchronous: true })
 
 axios.interceptors.response.use(
   (response) => response.data,
   async (error: AxiosError) => {
+    if (axios.isCancel(error)) return Promise.reject({ canceled: true })
+
     const status = error.response?.status
     const originalRequest = error.config
     const isRefreshCall = originalRequest?.url === '/auth/refresh'
@@ -95,7 +113,8 @@ axios.interceptors.response.use(
           `Bearer ${newAccessToken}`,
         ) as unknown as AxiosRequestHeaders
         return axios(originalRequest)
-      } catch {
+      } catch (retryError) {
+        if (isCanceledRequest(retryError)) return Promise.reject(retryError)
         clearAuthStorage()
         onAuthFailure?.()
       }

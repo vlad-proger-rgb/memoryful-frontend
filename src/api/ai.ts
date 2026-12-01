@@ -1,4 +1,4 @@
-import axios, { refreshAccessToken } from '@/api/client'
+import axios, { refreshAccessToken, sessionSignal } from '@/api/client'
 import type { ApiResponse } from '@/types'
 import type { ChatListItem, ChatDetail, CompletionResult } from '@/types/chat'
 
@@ -99,7 +99,7 @@ export const aiApi = {
   async streamCompletion(
     payload: CompletionPayload,
     handlers: StreamHandlers,
-    signal?: AbortSignal,
+    signal: AbortSignal = sessionSignal(),
   ): Promise<void> {
     let token = sessionStorage.getItem('accessToken') || ''
     let response = await postStream(payload, token, signal)

@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { isCanceledRequest } from '@/api/client'
 import type { ApiResponse } from '@/types'
 import { useUiStore } from '@/stores/ui'
 
@@ -8,6 +9,7 @@ export function useApiError() {
   const uiStore = useUiStore()
 
   const handleApiError = (error: ApiResponse | unknown): string => {
+    if (isCanceledRequest(error)) return ''
     console.error('handleApiError error: ', error)
     let message = 'Something went wrong. Please try again'
     let code: number | undefined
@@ -44,7 +46,7 @@ export function useApiError() {
     try {
       return await fn()
     } catch (e: unknown) {
-      console.error('withLoading e:', e)
+      if (!isCanceledRequest(e)) console.error('withLoading e:', e)
       handleApiError(e)
       return false
     } finally {
