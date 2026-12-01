@@ -172,6 +172,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     const reply = currentChat.value!.messages[currentChat.value!.messages.length - 1]
 
     let streamError = ''
+    let saved = false
 
     try {
       await aiApi.streamCompletion(
@@ -201,6 +202,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
             if (running) running.status = 'done'
           },
           onDone: ({ chatId, title, content, createdAt }) => {
+            saved = true
             if (!currentChat.value) return
             currentChat.value.id = chatId
             currentChat.value.title = title
@@ -220,8 +222,8 @@ export const useAiChatStore = defineStore('aiChat', () => {
       }
 
       // Nothing came back at all — treat it as a failure rather than leaving an
-      // empty bubble sitting in the chat.
-      if (!reply.content && !reply.tools?.length) {
+      // empty bubble sitting in the chat. A new chat is only stored once `done` arrives.
+      if ((!reply.content && !reply.tools?.length) || (isNewChat && !saved)) {
         if (!streamError) {
           sendError.value = 'MemoryfulAI returned an empty response. Please try again.'
           uiStore.showToast(sendError.value, 'error')
