@@ -113,8 +113,8 @@ axios.interceptors.response.use(
           `Bearer ${newAccessToken}`,
         ) as unknown as AxiosRequestHeaders
         return axios(originalRequest)
-      } catch (retryError) {
-        if (isCanceledRequest(retryError)) return Promise.reject(retryError)
+      } catch (refreshError) {
+        if (isCanceledRequest(refreshError)) return Promise.reject(refreshError)
         clearAuthStorage()
         onAuthFailure?.()
       }
