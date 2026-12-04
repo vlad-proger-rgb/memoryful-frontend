@@ -102,14 +102,14 @@ const day = ref<DayDetail>({
 const showModal = ref(false)
 const showMoreFields = ref(false)
 const isSaving = ref(false)
-const isCompletingDay = ref(false)
-const canCompleteDay = computed(
-  () => !isCompletingDay.value && dayExists.value && !aiUsageStore.isOverBudget,
+const isAnalyzingDay = ref(false)
+const canAnalyzeDay = computed(
+  () => !isAnalyzingDay.value && dayExists.value && !aiUsageStore.isOverBudget,
 )
-const completeDayTitle = computed(() => {
+const analyzeDayTitle = computed(() => {
   if (!dayExists.value) return 'Save the day first'
   if (aiUsageStore.isOverBudget) return "This month's AI budget is used up"
-  return 'Mark day as complete (generate insights)'
+  return 'Analyze this day with AI'
 })
 const imageInput = ref<HTMLInputElement | null>(null)
 const mainImageInput = ref<HTMLInputElement | null>(null)
@@ -426,11 +426,11 @@ const toggleStarred = async () => {
   }
 }
 
-const completeDay = async () => {
-  if (!day.value?.timestamp || isCompletingDay.value) return
+const analyzeDay = async () => {
+  if (!day.value?.timestamp || isAnalyzingDay.value) return
 
   if (!dayExists.value) {
-    uiStore.showToast('Save the day first, then mark it as complete', 'error')
+    uiStore.showToast('Save the day first, then analyze it', 'error')
     return
   }
 
@@ -439,17 +439,17 @@ const completeDay = async () => {
     return
   }
 
-  isCompletingDay.value = true
+  isAnalyzingDay.value = true
   try {
-    await daysApi.completeDay(day.value.timestamp)
-    uiStore.showToast('Day marked as complete. Generating insights...', 'success')
+    await daysApi.analyzeDay(day.value.timestamp)
+    uiStore.showToast('Analyzing the day. Insights will appear shortly.', 'success')
   } catch (error) {
-    console.error('Error completing day:', error)
+    console.error('Error analyzing day:', error)
     const { code, msg } = error as Partial<ApiResponse>
-    uiStore.showToast(msg || 'Failed to mark day as complete', 'error')
+    uiStore.showToast(msg || 'Failed to analyze the day', 'error')
     if (code === 429) void aiUsageStore.fetchUsage()
   } finally {
-    isCompletingDay.value = false
+    isAnalyzingDay.value = false
   }
 }
 
@@ -837,15 +837,15 @@ onUnmounted(() => {
           <button
             type="button"
             class="size-11 flex items-center justify-center md:inline-block md:size-auto md:p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white/80 whitespace-nowrap"
-            :class="{ 'opacity-50 cursor-not-allowed': !canCompleteDay }"
-            :aria-disabled="!canCompleteDay"
-            aria-label="Complete Day"
-            :title="completeDayTitle"
-            @click="completeDay"
+            :class="{ 'opacity-50 cursor-not-allowed': !canAnalyzeDay }"
+            :aria-disabled="!canAnalyzeDay"
+            aria-label="Analyze Day"
+            :title="analyzeDayTitle"
+            @click="analyzeDay"
           >
-            <span class="hidden md:inline mr-1">Complete Day</span>
-            <font-awesome-icon v-if="isCompletingDay" icon="spinner" spin class="text-xl" />
-            <font-awesome-icon v-else icon="check" class="text-xl" />
+            <font-awesome-icon v-if="isAnalyzingDay" icon="spinner" spin class="text-xl" />
+            <font-awesome-icon v-else icon="wand-magic-sparkles" class="text-xl" />
+            <span class="hidden md:inline ml-1">Analyze Day</span>
           </button>
 
           <MainButton
