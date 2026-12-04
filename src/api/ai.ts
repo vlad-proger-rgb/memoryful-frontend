@@ -80,9 +80,6 @@ export const aiApi = {
   getChat(id: string): Promise<ApiResponse<ChatDetail>> {
     return axios.get(`/ai/chats/${id}`)
   },
-  createChat(modelId: string, title = 'New chat'): Promise<ApiResponse<ChatDetail>> {
-    return axios.post('/ai/chats/', { modelId, title, messages: [] })
-  },
   renameChat(id: string, title: string): Promise<ApiResponse<null>> {
     return axios.put(`/ai/chats/${id}`, { title })
   },
