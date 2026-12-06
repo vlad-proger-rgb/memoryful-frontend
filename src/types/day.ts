@@ -34,6 +34,8 @@ export interface DayDetail {
   mainImage?: string
   createdAt: string
   updatedAt: string
+  aiGeneratedAt?: string | null
+  lockedByDigest?: boolean
   images?: string[]
   tags?: Tag[]
   trackableProgresses?: DayTrackableTypeWithProgress[]

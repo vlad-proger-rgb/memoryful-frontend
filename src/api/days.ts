@@ -53,8 +53,8 @@ export const daysApi = {
   toggleStarred(timestamp: number): Promise<ApiResponse<null>> {
     return axios.patch(`/days/${timestamp}/toggle-starred`)
   },
-  analyzeDay(timestamp: number): Promise<ApiResponse<null>> {
-    return axios.post(`/days/${timestamp}/analyze`)
+  analyzeDay(timestamp: number, force = false): Promise<ApiResponse<null>> {
+    return axios.post(`/days/${timestamp}/analyze`, null, { params: force ? { force } : undefined })
   },
 }
 

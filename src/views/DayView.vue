@@ -103,12 +103,31 @@ const showModal = ref(false)
 const showMoreFields = ref(false)
 const isSaving = ref(false)
 const isAnalyzingDay = ref(false)
+const analysisState = computed<'none' | 'done' | 'changed' | 'locked'>(() => {
+  if (day.value?.lockedByDigest) return 'locked'
+  if (!day.value?.aiGeneratedAt) return 'none'
+  return Date.parse(day.value.updatedAt) > Date.parse(day.value.aiGeneratedAt) ? 'changed' : 'done'
+})
 const canAnalyzeDay = computed(
-  () => !isAnalyzingDay.value && dayExists.value && !aiUsageStore.isOverBudget,
+  () =>
+    !isAnalyzingDay.value &&
+    dayExists.value &&
+    !aiUsageStore.isOverBudget &&
+    analysisState.value !== 'locked',
+)
+const analyzeDayLabel = computed(
+  () =>
+    ({ none: 'Analyze Day', done: 'Analyzed', changed: 'Re-analyze', locked: 'Analyzed' })[
+      analysisState.value
+    ],
 )
 const analyzeDayTitle = computed(() => {
   if (!dayExists.value) return 'Save the day first'
+  if (analysisState.value === 'locked')
+    return "This week's digest is built from this analysis, so it can't be redone"
   if (aiUsageStore.isOverBudget) return "This month's AI budget is used up"
+  if (analysisState.value === 'done') return 'Analyzed. Tap to regenerate the insights'
+  if (analysisState.value === 'changed') return 'Changed since the last analysis. Tap to re-analyze'
   return 'Analyze this day with AI'
 })
 const imageInput = ref<HTMLInputElement | null>(null)
@@ -434,20 +453,33 @@ const analyzeDay = async () => {
     return
   }
 
-  if (aiUsageStore.isOverBudget) {
-    uiStore.showToast("This month's AI budget is used up", 'error')
+  if (!canAnalyzeDay.value) {
+    uiStore.showToast(analyzeDayTitle.value, 'error')
     return
   }
 
+  const force = analysisState.value === 'done'
+  if (
+    force &&
+    !(await uiStore.confirm({
+      title: 'Regenerate insights?',
+      message: "The day hasn't changed since it was analyzed. This runs the AI again.",
+      confirmLabel: 'Regenerate',
+      tone: 'neutral',
+    }))
+  )
+    return
+
   isAnalyzingDay.value = true
   try {
-    await daysApi.analyzeDay(day.value.timestamp)
+    await daysApi.analyzeDay(day.value.timestamp, force)
     uiStore.showToast('Analyzing the day. Insights will appear shortly.', 'success')
   } catch (error) {
     console.error('Error analyzing day:', error)
     const { code, msg } = error as Partial<ApiResponse>
     uiStore.showToast(msg || 'Failed to analyze the day', 'error')
     if (code === 429) void aiUsageStore.fetchUsage()
+    if (code === 409) day.value.lockedByDigest = true
   } finally {
     isAnalyzingDay.value = false
   }
@@ -836,16 +868,28 @@ onUnmounted(() => {
 
           <button
             type="button"
-            class="size-11 flex items-center justify-center md:inline-block md:size-auto md:p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white/80 whitespace-nowrap"
-            :class="{ 'opacity-50 cursor-not-allowed': !canAnalyzeDay }"
+            class="relative size-11 flex items-center justify-center md:inline-block md:size-auto md:p-2.5 rounded-full transition-colors whitespace-nowrap"
+            :class="[
+              analysisState === 'done'
+                ? 'bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200'
+                : 'bg-white/10 hover:bg-white/20 text-white/80',
+              { 'opacity-50 cursor-not-allowed': !canAnalyzeDay },
+            ]"
             :aria-disabled="!canAnalyzeDay"
-            aria-label="Analyze Day"
+            :aria-label="analyzeDayTitle"
             :title="analyzeDayTitle"
             @click="analyzeDay"
           >
             <font-awesome-icon v-if="isAnalyzingDay" icon="spinner" spin class="text-xl" />
+            <font-awesome-icon v-else-if="analysisState === 'locked'" icon="lock" class="text-xl" />
+            <font-awesome-icon v-else-if="analysisState === 'done'" icon="check" class="text-xl" />
             <font-awesome-icon v-else icon="wand-magic-sparkles" class="text-xl" />
-            <span class="hidden md:inline ml-1">Analyze Day</span>
+            <span class="hidden md:inline ml-1">{{ analyzeDayLabel }}</span>
+            <span
+              v-if="analysisState === 'changed'"
+              class="absolute top-1 right-1 size-2.5 rounded-full bg-amber-400 ring-2 ring-black/40"
+              aria-hidden="true"
+            />
           </button>
 
           <MainButton
