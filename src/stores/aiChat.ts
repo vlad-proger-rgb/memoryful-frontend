@@ -57,6 +57,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
   const isPendingChat = computed(() => currentChat.value?.id === PENDING_CHAT_ID)
 
+  // The chat's model left the catalog; the next reply goes to the selected model instead.
+  const retiredModel = computed(() => {
+    const model = currentChat.value?.chatModel
+    if (!model?.id || !chatModels.value.length) return null
+    return chatModels.value.some((m) => m.id === model.id) ? null : model
+  })
+
   function selectModel(modelId: string) {
     selectedModelId.value = modelId
     localStorage.setItem(MODEL_STORAGE_KEY, modelId)
@@ -109,13 +116,18 @@ export const useAiChatStore = defineStore('aiChat', () => {
     isLoadingChat.value = true
     sendError.value = ''
     try {
-      const res = await aiApi.getChat(id)
+      const [res] = await Promise.all([
+        aiApi.getChat(id),
+        chatModels.value.length ? null : fetchChatModels(),
+      ])
       if (res.code === 200 && res.data) {
         currentChat.value = res.data
-        // The backend answers an existing chat with the model it was created with, so the
-        // picker follows the chat. Not persisted: that stays the new-chat default.
+        // The picker follows the chat, unless its model was retired. Not persisted: that
+        // stays the new-chat default.
         const chatModelId = res.data.chatModel?.id || res.data.modelId
-        if (chatModelId) selectedModelId.value = chatModelId
+        selectedModelId.value = chatModels.value.some((m) => m.id === chatModelId)
+          ? chatModelId
+          : preferredModelId()
       }
     } catch (e) {
       if (isCanceledRequest(e)) return
@@ -178,7 +190,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       await aiApi.streamCompletion(
         {
           chatId: isNewChat ? null : currentChat.value!.id,
-          modelId: isNewChat ? selectedModelId.value || null : null,
+          modelId: selectedModelId.value || null,
           content: trimmed,
         },
         {
@@ -206,6 +218,10 @@ export const useAiChatStore = defineStore('aiChat', () => {
             if (!currentChat.value) return
             currentChat.value.id = chatId
             currentChat.value.title = title
+            if (selectedModel.value) {
+              currentChat.value.modelId = selectedModel.value.id
+              currentChat.value.chatModel = selectedModel.value
+            }
             // Trust the persisted text so a reload shows exactly this.
             if (content) reply.content = content
             if (createdAt) reply.createdAt = createdAt
@@ -346,6 +362,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     isSending,
     sendError,
     isPendingChat,
+    retiredModel,
     selectModel,
     fetchChatModels,
     fetchChats,

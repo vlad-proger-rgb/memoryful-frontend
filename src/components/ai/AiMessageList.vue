@@ -98,6 +98,14 @@ const emit = defineEmits<{ (e: 'suggestion', text: string): void }>()
         >
           {{ store.sendError }}
         </p>
+        <p
+          v-if="store.retiredModel && store.selectedModel"
+          class="flex items-start gap-2 text-sm text-white/70 bg-white/5 border border-white/10 rounded-xl px-3 py-2"
+        >
+          <font-awesome-icon icon="circle-info" class="mt-0.5 shrink-0 text-xs" />
+          This chat used {{ store.retiredModel.label }}, which was retired. Replies now use
+          {{ store.selectedModel.label }}.
+        </p>
       </div>
 
       <div
