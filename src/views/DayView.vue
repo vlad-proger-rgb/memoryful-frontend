@@ -3,7 +3,9 @@ import { ref, onMounted, onUnmounted, reactive, watch, computed, nextTick } from
 import { useRoute, useRouter } from 'vue-router'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 
-import { daysApi, tagsApi } from '@/api'
+import { useTimeoutPoll } from '@vueuse/core'
+import { daysApi, insightsApi, tagsApi } from '@/api'
+import { isCanceledRequest } from '@/api/client'
 import { renderMarkdown } from '@/utils/markdown'
 import trackablesApi from '@/api/trackables'
 import trackableTypesApi from '@/api/trackable-types'
@@ -103,6 +105,13 @@ const showModal = ref(false)
 const showMoreFields = ref(false)
 const isSaving = ref(false)
 const isAnalyzingDay = ref(false)
+const ANALYSIS_POLL_MS = 3000
+const ANALYSIS_TIMEOUT_MS = 120_000
+let pendingAnalysis: {
+  timestamp: number
+  previousInsightIds: Set<string>
+  deadline: number
+} | null = null
 const analysisState = computed<'none' | 'done' | 'changed' | 'locked'>(() => {
   if (day.value?.lockedByDigest) return 'locked'
   if (!day.value?.aiGeneratedAt) return 'none'
@@ -115,14 +124,16 @@ const canAnalyzeDay = computed(
     !aiUsageStore.isOverBudget &&
     analysisState.value !== 'locked',
 )
-const analyzeDayLabel = computed(
-  () =>
-    ({ none: 'Analyze Day', done: 'Analyzed', changed: 'Re-analyze', locked: 'Analyzed' })[
-      analysisState.value
-    ],
+const analyzeDayLabel = computed(() =>
+  isAnalyzingDay.value
+    ? 'Analyzing…'
+    : { none: 'Analyze Day', done: 'Analyzed', changed: 'Re-analyze', locked: 'Analyzed' }[
+        analysisState.value
+      ],
 )
 const analyzeDayTitle = computed(() => {
   if (!dayExists.value) return 'Save the day first'
+  if (isAnalyzingDay.value) return 'Analyzing the day'
   if (analysisState.value === 'locked')
     return "This week's digest is built from this analysis, so it can't be redone"
   if (aiUsageStore.isOverBudget) return "This month's AI budget is used up"
@@ -470,20 +481,61 @@ const analyzeDay = async () => {
   )
     return
 
+  const { timestamp } = day.value
+  const previousInsightIds = new Set(day.value.insights?.map((insight) => insight.id))
   isAnalyzingDay.value = true
   try {
-    await daysApi.analyzeDay(day.value.timestamp, force)
+    await daysApi.analyzeDay(timestamp, force)
     uiStore.showToast('Analyzing the day. Insights will appear shortly.', 'success')
+    if (routeTimestamp() !== timestamp) {
+      isAnalyzingDay.value = false
+      return
+    }
+    pendingAnalysis = {
+      timestamp,
+      previousInsightIds,
+      deadline: Date.now() + ANALYSIS_TIMEOUT_MS,
+    }
+    analysisPoll.resume()
   } catch (error) {
     console.error('Error analyzing day:', error)
     const { code, msg } = error as Partial<ApiResponse>
     uiStore.showToast(msg || 'Failed to analyze the day', 'error')
     if (code === 429) void aiUsageStore.fetchUsage()
     if (code === 409) day.value.lockedByDigest = true
-  } finally {
     isAnalyzingDay.value = false
   }
 }
+
+const stopWaitingForAnalysis = () => {
+  pendingAnalysis = null
+  analysisPoll.pause()
+  isAnalyzingDay.value = false
+}
+
+const checkAnalysis = async () => {
+  const pending = pendingAnalysis
+  if (!pending) return
+  if (Date.now() > pending.deadline) {
+    stopWaitingForAnalysis()
+    uiStore.showToast('The analysis is taking longer than usual. Check back later.', 'info')
+    return
+  }
+  try {
+    const { data: insights } = await insightsApi.getInsights({ timestamp: pending.timestamp })
+    const newestId = insights?.[0]?.id
+    if (pendingAnalysis !== pending || !newestId || pending.previousInsightIds.has(newestId)) return
+    const { data } = await daysApi.getDayDetail(pending.timestamp)
+    if (pendingAnalysis !== pending) return
+    if (data) Object.assign(day.value, data)
+    stopWaitingForAnalysis()
+    uiStore.showToast('Insights are ready', 'success')
+  } catch (error) {
+    if (isCanceledRequest(error)) stopWaitingForAnalysis()
+  }
+}
+
+const analysisPoll = useTimeoutPoll(checkAnalysis, ANALYSIS_POLL_MS, { immediate: false })
 
 const handleModalClose = () => {
   showModal.value = false
@@ -790,6 +842,7 @@ watch(
   () => (route.name === 'day' ? routeTimestamp() : null),
   async (timestamp, previous) => {
     if (timestamp == null || previous == null) return
+    stopWaitingForAnalysis()
     showModal.value = false
     fullscreenImage.value = null
     await loadDay()
