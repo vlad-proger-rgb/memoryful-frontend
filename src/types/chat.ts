@@ -24,8 +24,11 @@ export interface ToolPart {
   id: string | null
   name: string
   args: Record<string, unknown>
-  /** Only set while streaming; a stored tool has always finished. */
+  failed: boolean
+  /** Only set while streaming. */
   running?: boolean
+  /** Only known until the chat is loaded again: results aren't saved. */
+  result?: string
 }
 
 export type MessagePart = TextPart | ToolPart

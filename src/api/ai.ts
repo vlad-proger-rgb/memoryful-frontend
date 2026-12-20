@@ -12,7 +12,7 @@ export interface StreamHandlers {
   onStart?: (e: { chatId: string; title: string; createdAt?: string }) => void
   onToken?: (text: string) => void
   onToolCall?: (e: { id: string; name: string; args: Record<string, unknown> }) => void
-  onToolResult?: (e: { id: string }) => void
+  onToolResult?: (e: { id: string; failed: boolean; result?: string }) => void
   onDone?: (e: { chatId: string; title: string; parts: MessagePart[]; createdAt?: string }) => void
   onError?: (message: string) => void
 }
@@ -54,7 +54,11 @@ function dispatch(event: Record<string, unknown>, handlers: StreamHandlers) {
       })
       break
     case 'toolResult':
-      handlers.onToolResult?.({ id: String(event.id ?? '') })
+      handlers.onToolResult?.({
+        id: String(event.id ?? ''),
+        failed: Boolean(event.failed),
+        result: event.result == null ? undefined : String(event.result),
+      })
       break
     case 'done':
       handlers.onDone?.({

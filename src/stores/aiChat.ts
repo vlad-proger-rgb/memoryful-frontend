@@ -12,6 +12,8 @@ import type {
   ChatListItem,
   ChatMessage,
   ChatModelOption,
+  MessagePart,
+  ToolPart,
 } from '@/types/chat'
 
 const MODEL_STORAGE_KEY = 'ai:selectedModelId'
@@ -21,6 +23,10 @@ const PENDING_CHAT_ID = 'pending'
 // starts closed and dismisses itself once a chat is picked. Presentation stays in CSS;
 // this is the one thing that genuinely differs in behavior
 const isSidebarDocked = () => window.matchMedia('(min-width: 768px)').matches
+
+function findTool(parts: MessagePart[], id: string | null) {
+  return parts.find((part): part is ToolPart => part.type === 'tool' && part.id === id)
+}
 
 export const useAiChatStore = defineStore('aiChat', () => {
   const { handleApiError, withLoading } = useApiError()
@@ -206,11 +212,11 @@ export const useAiChatStore = defineStore('aiChat', () => {
             else reply.parts.push({ type: 'text', text })
           },
           onToolCall: ({ id, name, args }) => {
-            reply.parts.push({ type: 'tool', id, name, args, running: true })
+            reply.parts.push({ type: 'tool', id, name, args, failed: false, running: true })
           },
-          onToolResult: ({ id }) => {
-            const tool = reply.parts.find((part) => part.type === 'tool' && part.id === id)
-            if (tool?.type === 'tool') tool.running = false
+          onToolResult: ({ id, failed, result }) => {
+            const tool = findTool(reply.parts, id)
+            if (tool) Object.assign(tool, { running: false, failed, result })
           },
           onDone: ({ chatId, title, parts, createdAt }) => {
             saved = true
@@ -221,8 +227,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
               currentChat.value.modelId = selectedModel.value.id
               currentChat.value.chatModel = selectedModel.value
             }
-            // The saved parts, so a reload shows exactly this.
-            reply.parts = parts
+            // The saved parts, so a reload shows exactly this, plus the results they don't hold.
+            const streamed = reply.parts
+            reply.parts = parts.map((part) =>
+              part.type === 'tool'
+                ? { ...part, result: findTool(streamed, part.id)?.result }
+                : part,
+            )
             if (createdAt) reply.createdAt = createdAt
           },
           onError: (message) => {
