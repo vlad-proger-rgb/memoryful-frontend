@@ -10,15 +10,20 @@ const props = defineProps<{
 }>()
 
 const isUser = computed(() => props.message.role === 'user')
-const renderedContent = computed(() => renderMarkdown(props.message.content))
-const tools = computed(() => props.message.tools ?? [])
-// Dots fill the wait before the first token. A running tool has its own loader,
-// so they'd only be noise next to it.
+const text = computed(() =>
+  props.message.parts.flatMap((part) => (part.type === 'text' ? part.text : [])).join('\n\n'),
+)
+// Some models stream only blank lines before a tool call.
+const visibleParts = computed(() =>
+  props.message.parts.filter((part) => part.type === 'tool' || part.text.trim()),
+)
+// Dots fill the wait for text. A running tool has its own loader, so they'd only
+// be noise next to it.
 const showThinking = computed(
   () =>
     props.message.streaming &&
-    !props.message.content &&
-    !tools.value.some((tool) => tool.status === 'running'),
+    visibleParts.value[visibleParts.value.length - 1]?.type !== 'text' &&
+    !visibleParts.value.some((part) => part.type === 'tool' && part.running),
 )
 
 /** "get_day_by_timestamp" -> "Get day by timestamp" */
@@ -26,8 +31,6 @@ const toolLabel = (name: string) => {
   const words = name.replace(/_/g, ' ').trim()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
-
-const isRunning = (status?: string) => status === 'running'
 
 const timeLabel = computed(() => {
   if (!props.message.createdAt) return ''
@@ -56,46 +59,46 @@ const timeLabel = computed(() => {
         MemoryfulAI
       </div>
 
-      <div v-if="!isUser && tools.length" class="mb-2.5 flex flex-col gap-1.5">
-        <div
-          v-for="(tool, i) in tools"
-          :key="`${tool.name}-${i}`"
-          class="flex items-center gap-2.5 rounded-xl border border-white/5 bg-white/[0.04] px-2.5 py-1.5"
-        >
-          <BoxyLoader
-            v-if="isRunning(tool.status)"
-            variant="squares"
-            :size="26"
-            color-from="#6366f1"
-            color-to="#d946ef"
-            :label="`Running ${toolLabel(tool.name)}`"
-          />
-          <span
-            v-else
-            class="flex size-[26px] items-center justify-center rounded-lg bg-emerald-400/15"
-          >
-            <font-awesome-icon icon="check" class="text-xs text-emerald-300" />
-          </span>
-          <span class="text-[13px] font-medium text-white/75">{{ toolLabel(tool.name) }}</span>
-        </div>
-      </div>
-
       <div v-if="isUser" class="text-sm text-white whitespace-pre-wrap break-words leading-relaxed">
-        {{ message.content }}
+        {{ text }}
       </div>
-      <BoxyLoader
-        v-else-if="showThinking"
-        variant="bars"
-        :size="34"
-        color-from="hsl(223,90%,55%)"
-        color-to="hsl(283,90%,55%)"
-        label="MemoryfulAI is thinking"
-      />
-      <div
-        v-else
-        class="prose prose-invert prose-sm max-w-none text-white/90 leading-relaxed"
-        v-html="renderedContent"
-      />
+      <div v-else class="space-y-2.5">
+        <template v-for="(part, i) in visibleParts" :key="i">
+          <div
+            v-if="part.type === 'tool'"
+            class="flex items-center gap-2.5 rounded-xl border border-white/5 bg-white/[0.04] px-2.5 py-1.5"
+          >
+            <BoxyLoader
+              v-if="message.streaming && part.running"
+              variant="squares"
+              :size="26"
+              color-from="#6366f1"
+              color-to="#d946ef"
+              :label="`Running ${toolLabel(part.name)}`"
+            />
+            <span
+              v-else
+              class="flex size-[26px] items-center justify-center rounded-lg bg-emerald-400/15"
+            >
+              <font-awesome-icon icon="check" class="text-xs text-emerald-300" />
+            </span>
+            <span class="text-[13px] font-medium text-white/75">{{ toolLabel(part.name) }}</span>
+          </div>
+          <div
+            v-else
+            class="prose prose-invert prose-sm max-w-none text-white/90 leading-relaxed"
+            v-html="renderMarkdown(part.text)"
+          />
+        </template>
+        <BoxyLoader
+          v-if="showThinking"
+          variant="bars"
+          :size="34"
+          color-from="hsl(223,90%,55%)"
+          color-to="hsl(283,90%,55%)"
+          label="MemoryfulAI is thinking"
+        />
+      </div>
 
       <div
         v-if="timeLabel"
@@ -106,7 +109,7 @@ const timeLabel = computed(() => {
       </div>
 
       <CopyButton
-        :text="message.content"
+        :text="text"
         label="Copy message"
         size="sm"
         class="absolute -bottom-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 touch:opacity-100 backdrop-blur-md border border-white/10"

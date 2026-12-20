@@ -1,6 +1,6 @@
 import axios, { refreshAccessToken, sessionSignal } from '@/api/client'
 import type { ApiResponse } from '@/types'
-import type { ChatListItem, ChatDetail, CompletionResult } from '@/types/chat'
+import type { ChatListItem, ChatDetail, CompletionResult, MessagePart } from '@/types/chat'
 
 export interface CompletionPayload {
   chatId?: string | null
@@ -11,9 +11,9 @@ export interface CompletionPayload {
 export interface StreamHandlers {
   onStart?: (e: { chatId: string; title: string; createdAt?: string }) => void
   onToken?: (text: string) => void
-  onToolCall?: (e: { name: string; args: Record<string, unknown> }) => void
-  onToolResult?: (e: { name: string }) => void
-  onDone?: (e: { chatId: string; title: string; content: string; createdAt?: string }) => void
+  onToolCall?: (e: { id: string; name: string; args: Record<string, unknown> }) => void
+  onToolResult?: (e: { id: string }) => void
+  onDone?: (e: { chatId: string; title: string; parts: MessagePart[]; createdAt?: string }) => void
   onError?: (message: string) => void
 }
 
@@ -48,18 +48,19 @@ function dispatch(event: Record<string, unknown>, handlers: StreamHandlers) {
       break
     case 'toolCall':
       handlers.onToolCall?.({
+        id: String(event.id ?? ''),
         name: String(event.name ?? ''),
         args: (event.args as Record<string, unknown>) || {},
       })
       break
     case 'toolResult':
-      handlers.onToolResult?.({ name: String(event.name ?? '') })
+      handlers.onToolResult?.({ id: String(event.id ?? '') })
       break
     case 'done':
       handlers.onDone?.({
         chatId: String(event.chatId),
         title: String(event.title),
-        content: String(event.content ?? ''),
+        parts: (event.parts as MessagePart[]) || [],
         createdAt: event.createdAt ? String(event.createdAt) : undefined,
       })
       break

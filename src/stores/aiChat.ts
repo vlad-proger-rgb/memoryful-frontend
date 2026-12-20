@@ -157,7 +157,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     // it when the stream starts.
     const userMessage: ChatMessage = {
       role: 'user',
-      content: trimmed,
+      parts: [{ type: 'text', text: trimmed }],
       createdAt: new Date().toISOString(),
     }
     const isNewChat = !currentChat.value
@@ -180,7 +180,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     // Read both back out of the array so we mutate Vue's reactive proxies rather
     // than the raw objects we pushed.
     const sent = currentChat.value!.messages[currentChat.value!.messages.length - 1]
-    currentChat.value!.messages.push({ role: 'assistant', content: '', tools: [], streaming: true })
+    currentChat.value!.messages.push({ role: 'assistant', parts: [], streaming: true })
     const reply = currentChat.value!.messages[currentChat.value!.messages.length - 1]
 
     let streamError = ''
@@ -201,19 +201,18 @@ export const useAiChatStore = defineStore('aiChat', () => {
             if (createdAt) sent.createdAt = createdAt
           },
           onToken: (text) => {
-            reply.content += text
+            const last = reply.parts[reply.parts.length - 1]
+            if (last?.type === 'text') last.text += text
+            else reply.parts.push({ type: 'text', text })
           },
-          onToolCall: ({ name, args }) => {
-            reply.tools?.push({ name, args, status: 'running' })
+          onToolCall: ({ id, name, args }) => {
+            reply.parts.push({ type: 'tool', id, name, args, running: true })
           },
-          onToolResult: ({ name }) => {
-            // Close the most recent still-running call of that tool.
-            const running = [...(reply.tools ?? [])]
-              .reverse()
-              .find((t) => t.name === name && t.status === 'running')
-            if (running) running.status = 'done'
+          onToolResult: ({ id }) => {
+            const tool = reply.parts.find((part) => part.type === 'tool' && part.id === id)
+            if (tool?.type === 'tool') tool.running = false
           },
-          onDone: ({ chatId, title, content, createdAt }) => {
+          onDone: ({ chatId, title, parts, createdAt }) => {
             saved = true
             if (!currentChat.value) return
             currentChat.value.id = chatId
@@ -222,8 +221,8 @@ export const useAiChatStore = defineStore('aiChat', () => {
               currentChat.value.modelId = selectedModel.value.id
               currentChat.value.chatModel = selectedModel.value
             }
-            // Trust the persisted text so a reload shows exactly this.
-            if (content) reply.content = content
+            // The saved parts, so a reload shows exactly this.
+            reply.parts = parts
             if (createdAt) reply.createdAt = createdAt
           },
           onError: (message) => {
@@ -239,7 +238,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
       // Nothing came back at all — treat it as a failure rather than leaving an
       // empty bubble sitting in the chat. A new chat is only stored once `done` arrives.
-      if ((!reply.content && !reply.tools?.length) || (isNewChat && !saved)) {
+      if (!reply.parts.length || (isNewChat && !saved)) {
         if (!streamError) {
           sendError.value = 'MemoryfulAI returned an empty response. Please try again.'
           uiStore.showToast(sendError.value, 'error')

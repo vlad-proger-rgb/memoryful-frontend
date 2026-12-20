@@ -14,19 +14,25 @@ export interface ChatModelOption {
 
 export type ChatRole = 'system' | 'user' | 'assistant'
 
-/** A tool the assistant ran while answering. Persisted with the message, so it
- *  still shows when the chat is reloaded — stored tools have no `status`
- *  (they're finished by definition). */
-export interface ToolActivity {
-  name: string
-  args?: Record<string, unknown>
-  status?: 'running' | 'done'
+export interface TextPart {
+  type: 'text'
+  text: string
 }
+
+export interface ToolPart {
+  type: 'tool'
+  id: string | null
+  name: string
+  args: Record<string, unknown>
+  /** Only set while streaming; a stored tool has always finished. */
+  running?: boolean
+}
+
+export type MessagePart = TextPart | ToolPart
 
 export interface ChatMessage {
   role: ChatRole
-  content: string
-  tools?: ToolActivity[]
+  parts: MessagePart[]
   createdAt?: string | null
   /** True while this message is still being streamed in. */
   streaming?: boolean

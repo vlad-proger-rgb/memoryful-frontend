@@ -27,7 +27,7 @@ const streamedLength = computed(() => {
   const messages = store.currentChat?.messages
   if (!messages?.length) return 0
   const last = messages[messages.length - 1]
-  return last.content.length + (last.tools?.length ?? 0)
+  return last.parts.reduce((n, part) => n + (part.type === 'text' ? part.text.length : 1), 0)
 })
 
 const isNearBottom = () => {
