@@ -33,9 +33,12 @@ export interface ToolPart {
 
 export type MessagePart = TextPart | ToolPart
 
+export type MessageStatus = 'complete' | 'failed'
+
 export interface ChatMessage {
   role: ChatRole
   parts: MessagePart[]
+  status?: MessageStatus
   createdAt?: string | null
   /** True while this message is still being streamed in. */
   streaming?: boolean

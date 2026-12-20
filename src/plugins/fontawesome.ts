@@ -67,6 +67,7 @@ import { faSpinner } from '@fortawesome/free-solid-svg-icons/faSpinner'
 import { faStar } from '@fortawesome/free-solid-svg-icons/faStar'
 import { faTags } from '@fortawesome/free-solid-svg-icons/faTags'
 import { faTrash } from '@fortawesome/free-solid-svg-icons/faTrash'
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTriangleExclamation'
 import { faUpRightFromSquare } from '@fortawesome/free-solid-svg-icons/faUpRightFromSquare'
 import { faUpload } from '@fortawesome/free-solid-svg-icons/faUpload'
 import { faUser } from '@fortawesome/free-solid-svg-icons/faUser'
@@ -148,6 +149,7 @@ library.add(
   faStar,
   faTags,
   faTrash,
+  faTriangleExclamation,
   faUpRightFromSquare,
   faUpload,
   faUser,

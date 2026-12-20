@@ -1,6 +1,12 @@
 import axios, { refreshAccessToken, sessionSignal } from '@/api/client'
 import type { ApiResponse } from '@/types'
-import type { ChatListItem, ChatDetail, CompletionResult, MessagePart } from '@/types/chat'
+import type {
+  ChatListItem,
+  ChatDetail,
+  CompletionResult,
+  MessagePart,
+  MessageStatus,
+} from '@/types/chat'
 
 export interface CompletionPayload {
   chatId?: string | null
@@ -13,7 +19,13 @@ export interface StreamHandlers {
   onToken?: (text: string) => void
   onToolCall?: (e: { id: string; name: string; args: Record<string, unknown> }) => void
   onToolResult?: (e: { id: string; failed: boolean; result?: string }) => void
-  onDone?: (e: { chatId: string; title: string; parts: MessagePart[]; createdAt?: string }) => void
+  onDone?: (e: {
+    chatId: string
+    title: string
+    parts: MessagePart[]
+    status: MessageStatus
+    createdAt?: string
+  }) => void
   onError?: (message: string) => void
 }
 
@@ -65,6 +77,7 @@ function dispatch(event: Record<string, unknown>, handlers: StreamHandlers) {
         chatId: String(event.chatId),
         title: String(event.title),
         parts: (event.parts as MessagePart[]) || [],
+        status: event.status === 'failed' ? 'failed' : 'complete',
         createdAt: event.createdAt ? String(event.createdAt) : undefined,
       })
       break

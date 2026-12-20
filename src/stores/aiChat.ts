@@ -218,7 +218,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
             const tool = findTool(reply.parts, id)
             if (tool) Object.assign(tool, { running: false, failed, result })
           },
-          onDone: ({ chatId, title, parts, createdAt }) => {
+          onDone: ({ chatId, title, parts, status, createdAt }) => {
             saved = true
             if (!currentChat.value) return
             currentChat.value.id = chatId
@@ -234,6 +234,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
                 ? { ...part, result: findTool(streamed, part.id)?.result }
                 : part,
             )
+            reply.status = status
             if (createdAt) reply.createdAt = createdAt
           },
           onError: (message) => {
@@ -243,13 +244,14 @@ export const useAiChatStore = defineStore('aiChat', () => {
       )
 
       if (streamError) {
-        sendError.value = streamError
+        // A saved failed reply says so in its own bubble.
+        if (reply.status !== 'failed') sendError.value = streamError
         uiStore.showToast(streamError, 'error')
       }
 
       // Nothing came back at all — treat it as a failure rather than leaving an
       // empty bubble sitting in the chat. A new chat is only stored once `done` arrives.
-      if (!reply.parts.length || (isNewChat && !saved)) {
+      if ((!reply.parts.length && reply.status !== 'failed') || (isNewChat && !saved)) {
         if (!streamError) {
           sendError.value = 'MemoryfulAI returned an empty response. Please try again.'
           uiStore.showToast(sendError.value, 'error')

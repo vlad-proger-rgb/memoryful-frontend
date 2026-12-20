@@ -74,6 +74,13 @@ const timeLabel = computed(() => {
           color-to="hsl(283,90%,55%)"
           label="MemoryfulAI is thinking"
         />
+        <p
+          v-if="message.status === 'failed'"
+          class="flex items-center gap-1.5 text-xs text-rose-300"
+        >
+          <font-awesome-icon icon="triangle-exclamation" class="text-[11px]" />
+          This reply stopped early.
+        </p>
       </div>
 
       <div
