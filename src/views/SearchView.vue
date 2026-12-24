@@ -505,10 +505,6 @@ onMounted(async () => {
                   <font-awesome-icon icon="location-dot" class="result-meta-icon" />
                   {{ day.city.name }}
                 </span>
-                <span v-if="day.steps" class="result-meta-item">
-                  <font-awesome-icon icon="shoe-prints" class="result-meta-icon" />
-                  {{ day.steps.toLocaleString() }}
-                </span>
               </div>
 
               <div v-if="day.trackableProgresses?.length" class="result-trackables">

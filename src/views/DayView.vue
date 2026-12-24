@@ -92,7 +92,6 @@ const day = ref<DayDetail>({
   city: userStore.homeCity,
   tags: [],
   content: '',
-  steps: 0,
   createdAt: '',
   updatedAt: '',
   images: [],
@@ -173,7 +172,6 @@ interface EditForm {
   city: string
   country: string
   starred: boolean
-  steps?: number
   // Store IDs for proper city search
   cityId?: string
   countryId?: string
@@ -407,7 +405,6 @@ const formFromDay = (source: DayDetail): EditForm => ({
   cityId: source.city?.id || '',
   countryId: source.city?.country?.id || '',
   starred: source.starred || false,
-  steps: source.steps || 0,
   trackableProgresses: (source.trackableProgresses || []).flatMap((byType) =>
     (byType.progresses || []).map((p) => ({
       trackableItemId: p.trackableItem.id,
@@ -680,7 +677,6 @@ const saveDay = async () => {
           cityId: dayPayload.cityId || '',
           description: dayPayload.description,
           content: dayPayload.content,
-          steps: editForm.steps || 0,
           mainImage: dayPayload.mainImage,
           images: dayPayload.images,
           tags: dayPayload.tags,
@@ -810,7 +806,6 @@ const loadDay = async () => {
       city: defaultCity,
       tags: [],
       content: '',
-      steps: 0,
       createdAt: '',
       updatedAt: '',
       images: [],

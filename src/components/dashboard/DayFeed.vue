@@ -94,7 +94,7 @@ const openDay = (date: Date | number) => router.push(dayPath(new Date(date)))
           />
         </template>
         <template #stats>
-          <DayStats :steps="day.steps ?? 0" :city="day.city?.name || 'Not specified'" />
+          <DayStats :city="day.city?.name || 'Not specified'" />
         </template>
         <template #learning-items>
           <DayTrackables

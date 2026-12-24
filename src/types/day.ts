@@ -10,7 +10,6 @@ import type { InsightInDB } from './insight'
 export interface DayListItem {
   timestamp: number
   description?: string
-  steps: number
   starred: boolean
   mainImage?: string
   city: City
@@ -29,7 +28,6 @@ export interface DayDetail {
   content: string
   city: CityDetail
   description?: string
-  steps: number
   starred: boolean
   mainImage?: string
   createdAt: string
@@ -46,7 +44,6 @@ export interface DayCreate {
   cityId: string
   description?: string
   content: string
-  steps?: number
   mainImage?: string
   images?: string[]
   tags?: string[]
@@ -57,7 +54,6 @@ export interface DayUpdate {
   cityId?: string
   description?: string
   content?: string
-  steps?: number
   starred?: boolean
   mainImage?: string
   images?: string[]
@@ -66,14 +62,6 @@ export interface DayUpdate {
 }
 
 export interface DayFilters {
-  steps?: {
-    gt?: number
-    lt?: number
-    gte?: number
-    lte?: number
-    eq?: number
-    ne?: number
-  }
   description?: {
     like?: string
     eq?: string

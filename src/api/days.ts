@@ -13,7 +13,7 @@ export const daysApi = {
   getDays(params: {
     limit?: number
     offset?: number
-    sortField?: 'timestamp' | 'steps' | 'created_at' | 'updated_at'
+    sortField?: 'timestamp' | 'created_at' | 'updated_at'
     sortOrder?: 'asc' | 'desc'
     view?: 'list' | 'detail'
     tagNames?: string[]

@@ -55,13 +55,11 @@ import { faMobileScreenButton } from '@fortawesome/free-solid-svg-icons/faMobile
 import { faPaintbrush } from '@fortawesome/free-solid-svg-icons/faPaintbrush'
 import { faPen } from '@fortawesome/free-solid-svg-icons/faPen'
 import { faPenToSquare } from '@fortawesome/free-solid-svg-icons/faPenToSquare'
-import { faPersonWalking } from '@fortawesome/free-solid-svg-icons/faPersonWalking'
 import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus'
 import { faQuestion } from '@fortawesome/free-solid-svg-icons/faQuestion'
 import { faRobot } from '@fortawesome/free-solid-svg-icons/faRobot'
 import { faRotate } from '@fortawesome/free-solid-svg-icons/faRotate'
 import { faRotateLeft } from '@fortawesome/free-solid-svg-icons/faRotateLeft'
-import { faShoePrints } from '@fortawesome/free-solid-svg-icons/faShoePrints'
 import { faSliders } from '@fortawesome/free-solid-svg-icons/faSliders'
 import { faSpinner } from '@fortawesome/free-solid-svg-icons/faSpinner'
 import { faStar } from '@fortawesome/free-solid-svg-icons/faStar'
@@ -137,13 +135,11 @@ library.add(
   faPaintbrush,
   faPen,
   faPenToSquare,
-  faPersonWalking,
   faPlus,
   faQuestion,
   faRobot,
   faRotate,
   faRotateLeft,
-  faShoePrints,
   faSliders,
   faSpinner,
   faStar,

@@ -110,7 +110,6 @@ async function fetchDaysForMonth() {
       result.push({
         timestamp: date.getTime(),
         description: undefined,
-        steps: 0,
         starred: false,
         mainImage: undefined,
         city: DEFAULT_CITY,
@@ -170,7 +169,7 @@ const toggleStarred = async (date: string | number) => {
             />
           </template>
           <template #stats>
-            <DayStats :steps="day.steps" :city="day.city.name" />
+            <DayStats :city="day.city.name" />
           </template>
           <template #learning-items>
             <DayTrackables
