@@ -245,7 +245,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
       if (streamError) {
         // A saved failed reply says so in its own bubble.
-        if (reply.status !== 'failed') sendError.value = streamError
+        if (reply.status === 'failed') {
+          reply.stopReason = streamError
+          // The budget may be what stopped it, and that locks the input.
+          void aiUsageStore.fetchUsage()
+        } else {
+          sendError.value = streamError
+        }
         uiStore.showToast(streamError, 'error')
       }
 

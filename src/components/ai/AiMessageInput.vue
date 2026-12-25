@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, computed } from 'vue'
+import { COUNTER_SHOWN_FROM } from '@/constants/chat'
 import { useAiChatStore } from '@/stores/aiChat'
 import { useAiUsageStore } from '@/stores/aiUsage'
 
@@ -17,6 +18,18 @@ const text = computed({
   },
 })
 
+const message = computed(() => {
+  const typed = text.value.trim()
+  return store.attachment && typed ? `${store.attachment.content}\n\n${typed}` : typed
+})
+
+const maxChars = computed(() => store.selectedModel?.maxMessageChars ?? Infinity)
+const isTooLong = computed(() => message.value.length > maxChars.value)
+const showCounter = computed(() => message.value.length >= maxChars.value * COUNTER_SHOWN_FROM)
+const canSend = computed(
+  () => !!message.value && !store.isSending && !isLocked.value && !isTooLong.value,
+)
+
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
 const MAX_HEIGHT = 140
@@ -33,16 +46,13 @@ onMounted(() => {
 })
 
 const send = async () => {
-  const value = text.value
-  if (!value.trim() || store.isSending || isLocked.value) return
-
-  const pinned = store.attachment
-  const message = pinned ? `${pinned.content}\n\n${value}` : value
+  if (!canSend.value) return
+  const content = message.value
 
   text.value = ''
   store.clearAttachment()
   nextTick(autoGrow)
-  await store.sendMessage(message)
+  await store.sendMessage(content)
 }
 
 const onKeydown = (e: KeyboardEvent) => {
@@ -137,16 +147,25 @@ defineExpose({
         class="shrink-0 size-11 md:size-8 rounded-full flex items-center justify-center transition-all duration-150"
         aria-label="Send message"
         :class="
-          text.trim() && !store.isSending
+          canSend
             ? 'bg-white text-black hover:scale-105'
             : 'bg-white/10 text-white/30 cursor-not-allowed'
         "
-        :disabled="!text.trim() || store.isSending"
+        :disabled="!canSend"
         @click="send"
       >
         <font-awesome-icon v-if="!store.isSending" icon="arrow-up" class="text-xs" />
         <font-awesome-icon v-else icon="circle-notch" class="text-xs animate-spin" />
       </button>
     </div>
+    <p
+      v-if="showCounter"
+      class="mt-1.5 px-2 text-right text-xs tabular-nums"
+      :class="isTooLong ? 'text-rose-300' : 'text-white/50'"
+    >
+      <span v-if="isTooLong" role="alert">Too long for {{ store.selectedModel?.label }}:</span>
+      {{ message.length.toLocaleString('en-US') }} / {{ maxChars.toLocaleString('en-US') }}
+      characters
+    </p>
   </div>
 </template>

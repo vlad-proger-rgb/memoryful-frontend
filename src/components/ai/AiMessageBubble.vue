@@ -76,10 +76,10 @@ const timeLabel = computed(() => {
         />
         <p
           v-if="message.status === 'failed'"
-          class="flex items-center gap-1.5 text-xs text-rose-300"
+          class="flex items-start gap-1.5 text-xs text-rose-300"
         >
-          <font-awesome-icon icon="triangle-exclamation" class="text-[11px]" />
-          This reply stopped early.
+          <font-awesome-icon icon="triangle-exclamation" class="mt-0.5 shrink-0 text-[11px]" />
+          {{ message.stopReason ?? 'This reply stopped early.' }}
         </p>
       </div>
 

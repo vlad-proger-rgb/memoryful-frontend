@@ -1,12 +1,6 @@
 import axios, { refreshAccessToken, sessionSignal } from '@/api/client'
 import type { ApiResponse } from '@/types'
-import type {
-  ChatListItem,
-  ChatDetail,
-  CompletionResult,
-  MessagePart,
-  MessageStatus,
-} from '@/types/chat'
+import type { ChatListItem, ChatDetail, MessagePart, MessageStatus } from '@/types/chat'
 
 export interface CompletionPayload {
   chatId?: string | null
@@ -103,9 +97,6 @@ export const aiApi = {
   },
   deleteChat(id: string): Promise<ApiResponse<null>> {
     return axios.delete(`/ai/chats/${id}`)
-  },
-  createCompletion(payload: CompletionPayload): Promise<ApiResponse<CompletionResult>> {
-    return axios.post('/ai/completions/', payload)
   },
 
   /** Stream a completion, invoking `handlers` as events arrive. Resolves when the

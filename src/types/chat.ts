@@ -10,6 +10,7 @@ export interface ChatModelOption {
   label: string
   name: string
   provider: string
+  maxMessageChars: number
 }
 
 export type ChatRole = 'system' | 'user' | 'assistant'
@@ -39,6 +40,8 @@ export interface ChatMessage {
   role: ChatRole
   parts: MessagePart[]
   status?: MessageStatus
+  /** Only known until the chat is loaded again: the reason isn't saved. */
+  stopReason?: string
   createdAt?: string | null
   /** True while this message is still being streamed in. */
   streaming?: boolean
@@ -56,12 +59,6 @@ export interface ChatDetail extends ChatListItem {
   messages: ChatMessage[]
   updatedAt: string
   chatModel: ChatModelOption
-}
-
-export interface CompletionResult {
-  chatId: string
-  title: string
-  message: ChatMessage
 }
 
 /**
